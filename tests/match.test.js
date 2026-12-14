@@ -91,11 +91,11 @@ describe('isScannerPath', () => {
     assert.ok(blocked({ strict: true }) > 0.9, `strict mode blocked ${blocked({ strict: true })}`);
   });
 
-  it('reads encoded paths, and malformed ones as sent', () => {
+  it('reads encoded paths, and blocks ones that cannot be decoded', () => {
     assert.equal(isScannerPath('/%2eenv'), true);
-    // Can't be decoded, so matched as sent
-    assert.equal(isScannerPath('/%E0%A4%A'), false);
-    assert.equal(isScannerPath('/%E0%A4%A/.env'), true);
+    assert.equal(isScannerPath('/caf%C3%A9'), false);
+    assert.equal(isScannerPath('/%E0%A4%A'), true);
+    assert.equal(isScannerPath('/.well-known/%2e%2e%ZZ/.env'), true);
   });
 
   it('reads full URLs, as a Fetch API request has them', () => {
@@ -125,6 +125,8 @@ describe('isScannerPath', () => {
     assert.equal(isScannerPath('/.well-known/%2e%2e/.env'), true);
     assert.equal(isScannerPath('/.config/../.env', { allow: ['/.config/'] }), true);
     assert.equal(isScannerPath('/docs/../api'), true);
+    assert.equal(isScannerPath('/.well-known/..\\.env'), true);
+    assert.equal(isScannerPath('/.well-known/..;/.env'), true);
     assert.equal(isScannerPath('/.well-known/security.txt'), false);
     assert.equal(isScannerPath('/files/report..final.pdf'), false); // two dots inside a name, not a segment
   });

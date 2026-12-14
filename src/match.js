@@ -4,19 +4,23 @@ import { DEFAULT_RULES, STRICT_RULES } from './rules.js';
 const WELL_KNOWN = '/.well-known/';
 
 // Browsers and other real clients resolve .. before sending, so a path with a .. segment is a probe. It's checked
-// before the allow and /.well-known/ checks, which /.well-known/../.env would otherwise pass.
-const DOT_DOT_SEGMENT = /(^|\/)\.\.(\/|$)/;
+// before the allow and /.well-known/ checks, which /.well-known/../.env would otherwise pass. A backslash or ; counts
+// as a boundary too (..\ and ..; trick servers that read them as separators); no real client sends either.
+const DOT_DOT_SEGMENT = /(^|[/\\])\.\.([/\\;]|$)/;
 
 // A Fetch API request.url is absolute: https://example.com/.env
 const ORIGIN = /^[a-z][a-z\d+.-]*:\/\/[^/?#]*/i;
 
-/** The path alone, without origin, query or fragment, decoded once so /%2eenv reads as /.env */
+/**
+ * The path alone, without origin, query or fragment, decoded once so /%2eenv reads as /.env. null when it can't be
+ * decoded: real clients never send malformed encoding, and matching it undecoded would miss an encoded ..
+ */
 export const toPath = (url) => {
   const path = url.replace(ORIGIN, '').split(/[?#]/)[0] || '/';
   try {
     return decodeURIComponent(path);
   } catch {
-    return path; // Malformed encoding: match it as sent
+    return null;
   }
 };
 
@@ -34,7 +38,7 @@ const matchesAny = (path, entries) =>
  */
 export const isScannerPath = (url, { strict = false, allow = [], block = [] } = {}) => {
   const path = toPath(url);
-  if (DOT_DOT_SEGMENT.test(path)) return true;
+  if (path === null || DOT_DOT_SEGMENT.test(path)) return true;
   if (path.startsWith(WELL_KNOWN) || matchesAny(path, allow)) return false;
   if (matchesAny(path, block)) return true;
   const rules = strict ? STRICT_RULES : DEFAULT_RULES;

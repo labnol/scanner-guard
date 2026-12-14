@@ -7,7 +7,7 @@ import { isScannerPath, toPath } from './match.js';
 export const shouldStop = (url, request, options = {}) => {
   if (!isScannerPath(url, options)) return false;
   try {
-    options.onBlock?.(request, toPath(url));
+    options.onBlock?.(request, toPath(url) ?? url); // The URL as sent when it can't be decoded
   } catch {
     // A failing metric or log line must not turn a 404 into a server error
   }
