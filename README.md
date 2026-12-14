@@ -78,7 +78,7 @@ By default, paths that no Node app serves:
 
 `/.well-known/` is never blocked: it's where other services look for `security.txt`, app links and OAuth metadata.
 
-Every HTTP method is blocked, so a `POST /wp-login.php` gets the same 404 as a `GET`. Matching ignores case (`/WP-LOGIN.PHP`, `/.ENV`), the query string and the fragment. The path is decoded once, so `/%2eenv` counts as `/.env`; a path with malformed encoding is matched as sent. Extra slashes and `..` segments don't hide a dot file: `///.env` and `/static/../.env` are blocked too.
+Every HTTP method is blocked, so a `POST /wp-login.php` gets the same 404 as a `GET`. Matching ignores case (`/WP-LOGIN.PHP`, `/.ENV`), the query string and the fragment. The path is decoded once, so `/%2eenv` counts as `/.env`; a path with malformed encoding is matched as sent. Extra slashes don't hide a dot file (`///.env`), and a path with a `..` segment is always blocked, even under `/.well-known/` or an `allow` entry: browsers and other real clients resolve `..` before they send a request.
 
 ## Options
 

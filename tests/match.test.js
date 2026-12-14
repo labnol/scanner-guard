@@ -120,6 +120,15 @@ describe('isScannerPath', () => {
     assert.ok(performance.now() - start < 50);
   });
 
+  it('blocks .. segments before the allow and /.well-known/ checks', () => {
+    assert.equal(isScannerPath('/.well-known/../.env'), true);
+    assert.equal(isScannerPath('/.well-known/%2e%2e/.env'), true);
+    assert.equal(isScannerPath('/.config/../.env', { allow: ['/.config/'] }), true);
+    assert.equal(isScannerPath('/docs/../api'), true);
+    assert.equal(isScannerPath('/.well-known/security.txt'), false);
+    assert.equal(isScannerPath('/files/report..final.pdf'), false); // two dots inside a name, not a segment
+  });
+
   it('ignores the query string and fragment', () => {
     assert.equal(isScannerPath('/search?file=.env'), false);
     assert.equal(isScannerPath('/page#.env'), false);
