@@ -10,7 +10,18 @@
     "express",
     "middleware",
     "dotenv",
-    "404"
+    "404",
+    "express-middleware",
+    "fastify-plugin",
+    "bot-protection",
+    "vulnerability-scanner",
+    "waf",
+    "env",
+    "wordpress",
+    "wp-login",
+    "honeypot",
+    "hono",
+    "nodejs"
   ],
   "license": "MIT",
   "author": {

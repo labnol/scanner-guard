@@ -1,4 +1,4 @@
-# Scanner Guard
+# Scanner Guard: Block .env, .git and WordPress Scanners in Express, Fastify and Node.js
 
 Vulnerability scanners ask every site on the internet for `/.env`, `/.git/config`, `/wp-login.php`, `/phpinfo` and hundreds of paths like them. Your app answers each one with a 404 anyway, but only after the rate limiter, sessions and logging have run, so a single scanner can mean hundreds of Redis calls and log lines an hour.
 
