@@ -8,7 +8,10 @@ import { scannerGuard } from '../src/index.js';
 
 // Starts a server on a free port and returns its base URL
 const listen = (server) =>
-  new Promise((resolve) => server.listen(0, () => resolve(`http://localhost:${server.address().port}`)));
+  new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, () => resolve(`http://localhost:${server.address().port}`));
+  });
 
 describe('scannerGuard with Express', () => {
   let server;

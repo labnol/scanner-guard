@@ -1,16 +1,16 @@
-// Paths only vulnerability scanners ask for. DEFAULT is safe for almost any app; STRICT adds data and config file
-// types that some apps do serve (sitemap.xml, manifest.json), for apps that serve none.
+// Common vulnerability scanner targets. Apps may serve some of these paths, so allow supports exceptions.
+// STRICT adds data and config file types that many apps serve (sitemap.xml, manifest.json).
 
 const DOT_SEGMENT = /\/\./; // /.env, /2023/.env, /.git/config, /.github/workflows/main.yml
 
-// Server scripts a Node app never runs, also with a path after them (/index.php/_environment)
+// Server script targets, also with a path after them (/index.php/_environment)
 const SCRIPT_FILES = /\.(php\d?|aspx?|jsp|cgi)(\/|$)/i;
 
 // Secret and backup files no app should serve
 const SECRET_FILES = /\.(env|ini|bak|old|backup|sql|pem|key|cnf|tfvars|tfstate)$/i;
 
 // Other software's admin tools and debug pages
-const OTHER_SOFTWARE = /^\/(wp-|wordpress|cgi-bin|phpinfo|phpmyadmin|actuator|_profiler\/|_ignition\/)/i;
+const OTHER_SOFTWARE = /^\/(wp-|(?:wordpress|cgi-bin|phpinfo|phpmyadmin|actuator|_profiler|_ignition)(?:\/|$))/i;
 
 // Files that hold keys or build secrets, wherever they sit
 const SECRET_NAMES = /(^|\/)(id_(rsa|dsa|ecdsa|ed25519)|kubeconfig|Dockerfile|Jenkinsfile|node_modules)(\/|$)/i;

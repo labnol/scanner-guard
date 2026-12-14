@@ -1,6 +1,6 @@
 import { DEFAULT_RULES, STRICT_RULES } from './rules.js';
 
-// Where other services look for a site's files (security.txt, app links, OAuth metadata), so it's never blocked
+// Service metadata paths are exempt from rules; malformed encoding and traversal still block.
 const WELL_KNOWN = '/.well-known/';
 
 // Browsers and other real clients resolve .. before sending, so a path with a .. segment is a probe. It's checked
@@ -27,14 +27,18 @@ export const toPath = (url) => {
 // An entry is a RegExp, a path ending in / for everything under it, or an exact path
 const matchesAny = (path, entries) =>
   entries.some((entry) => {
-    if (entry instanceof RegExp) return entry.test(path);
+    if (entry instanceof RegExp) {
+      // Global and sticky expressions must start fresh without changing the caller's expression.
+      if (entry.global || entry.sticky) return new RegExp(entry.source, entry.flags).test(path);
+      return entry.test(path);
+    }
     return entry.endsWith('/') ? path.startsWith(entry) : path === entry;
   });
 
 /**
  * @param {string} url  A request URL, absolute or a path, such as request.url
  * @param {{ strict?: boolean, allow?: Array<string | RegExp>, block?: Array<string | RegExp> }} [options]
- * @returns {boolean} true when only a vulnerability scanner would ask for this path
+ * @returns {boolean} true when the path matches a scanner rule
  */
 export const isScannerPath = (url, { strict = false, allow = [], block = [] } = {}) => {
   const path = toPath(url);

@@ -19,6 +19,11 @@ const SCANNER = [
   '/webroot/index.php/_environment',
   '/wp-admin/',
   '/phpinfo',
+  '/wordpress',
+  '/wordpress/',
+  '/phpmyadmin',
+  '/_profiler',
+  '/_ignition',
   '/_profiler/phpinfo',
   '/actuator/env',
   '/cgi-bin/test.cgi',
@@ -30,22 +35,9 @@ const SCANNER = [
 ];
 
 // Paths a typical app serves, which neither mode may block
-const APP = [
-  '/',
-  '/robots.txt',
-  '/favicon.ico',
-  '/index.html',
-  '/assets/index-Ab12.js',
-  '/assets/app.css',
-  '/fonts/inter.woff2',
-  '/images/logo.svg',
-  '/api/users/42',
-  '/auth/callback?code=4/abc.def&state=x.y',
-  '/blog/how-to-use-.env-files', // a dot inside a segment, not at its start
-  '/.well-known/security.txt',
-  '/.well-known/assetlinks.json',
-  '/.well-known/oauth-authorization-server',
-];
+const APP = readFileSync(new URL('fixtures/app-paths.txt', import.meta.url), 'utf8')
+  .trim()
+  .split('\n');
 
 // Served by many apps: allowed by default, blocked in strict mode
 const DATA = ['/sitemap.xml', '/manifest.json', '/api/data.json', '/feed.xml', '/settings/credentials', '/vendor/42'];
@@ -131,6 +123,11 @@ describe('isScannerPath', () => {
     assert.equal(isScannerPath('/files/report..final.pdf'), false); // two dots inside a name, not a segment
   });
 
+  it('keeps malformed encoding blocked despite allow, and well-known exempt from custom rules', () => {
+    assert.equal(isScannerPath('/%ZZ', { allow: [/^\//] }), true);
+    assert.equal(isScannerPath('/.well-known/security.txt', { block: ['/.well-known/'] }), false);
+  });
+
   it('ignores the query string and fragment', () => {
     assert.equal(isScannerPath('/search?file=.env'), false);
     assert.equal(isScannerPath('/page#.env'), false);
@@ -152,5 +149,26 @@ describe('isScannerPath', () => {
     assert.equal(isScannerPath('/.config/app.yml', options), false);
     assert.equal(isScannerPath('/data/report.json', options), false);
     assert.equal(isScannerPath('/.env', options), true);
+  });
+
+  it('matches global and sticky expressions independently without changing lastIndex', () => {
+    for (const flags of ['g', 'y', 'gy']) {
+      const allow = new RegExp('^/export\\.json$', flags);
+      const block = new RegExp('^/debug$', flags);
+      allow.lastIndex = 3;
+      block.lastIndex = 2;
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        assert.equal(isScannerPath('/export.json', { strict: true, allow: [allow] }), false);
+        assert.equal(isScannerPath('/debug', { block: [block] }), true);
+        assert.equal(isScannerPath('/other', { block: [block] }), false);
+        assert.equal(allow.lastIndex, 3);
+        assert.equal(block.lastIndex, 2);
+      }
+    }
+    const sticky = /debug/y;
+    sticky.lastIndex = 1;
+    assert.equal(isScannerPath('/debug', { block: [sticky] }), false);
+    assert.equal(sticky.lastIndex, 1);
+    assert.equal(isScannerPath('/debug', { block: [/debug/g] }), true);
   });
 });

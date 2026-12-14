@@ -8,4 +8,6 @@ export default [
   { files: ['**/*.js'], rules: { 'import-x/no-default-export': 'error' } },
   // Tool configs must default-export
   { files: ['*.config.js'], rules: { 'import-x/no-default-export': 'off' } },
+  // Command-line tools report their results to stdout.
+  { files: ['scripts/*.js'], rules: { 'no-console': 'off' } },
 ];

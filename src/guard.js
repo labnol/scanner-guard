@@ -7,7 +7,9 @@ import { isScannerPath, toPath } from './match.js';
 export const shouldStop = (url, request, options = {}) => {
   if (!isScannerPath(url, options)) return false;
   try {
-    options.onBlock?.(request, toPath(url) ?? url); // The URL as sent when it can't be decoded
+    const result = options.onBlock?.(request, toPath(url) ?? url); // The URL as sent when it can't be decoded
+    // Observe async failures without making the response wait for reporting.
+    if (result && typeof result.then === 'function') Promise.resolve(result).catch(() => {});
   } catch {
     // A failing metric or log line must not turn a 404 into a server error
   }

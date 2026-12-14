@@ -1,11 +1,15 @@
 name: CI
 
-# By hand only, from the Actions tab: `npm run check` runs the same checks locally before pushing
 on:
+  push:
+  pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -15,3 +19,30 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+
+  compatibility:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 20, 22, 24, 26]
+        fastify: [4, 5]
+        exclude:
+          # Fastify 5 needs Node 20 or later.
+          - node: 18
+            fastify: 5
+    steps:
+      - uses: actions/checkout@v7
+      # Install with the runtime required by the development tooling.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false --ignore-scripts fastify@${{ matrix.fastify }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - run: npm run test:types
+      - run: npm run test:package

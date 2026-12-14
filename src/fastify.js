@@ -2,7 +2,7 @@ import { shouldStop } from './guard.js';
 
 /**
  * Fastify plugin: answers scanner paths with an empty 404 before any hook added after it, such as a rate limiter's,
- * sessions or logging. Register it first. Works with Fastify 4 and 5.
+ * sessions or logging hooks. Fastify's built-in request logging still runs. Register it first. Works with Fastify 4 and 5.
  *
  * @param {import('fastify').FastifyInstance} fastify
  * @param {{ strict?: boolean, allow?: Array<string | RegExp>, block?: Array<string | RegExp>, dryRun?: boolean, onBlock?: Function }} options

@@ -2,7 +2,7 @@
 
 Vulnerability scanners ask every site on the internet for `/.env`, `/.git/config`, `/wp-login.php`, `/phpinfo` and hundreds of paths like them. Your app answers each one with a 404 anyway, but only after the rate limiter, sessions and logging have run, so a single scanner can mean hundreds of Redis calls and log lines an hour.
 
-Scanner Guard answers those requests with an empty 404 before anything else runs. It works with Fastify, Express, Connect, a plain Node server and any runtime with the Fetch API, and it has no dependencies.
+Scanner Guard answers common scanner paths with an empty 404 before later middleware and hooks run. It works with Fastify, Express, Connect, a plain Node server and any runtime with the Fetch API, and it has no runtime dependencies.
 
 ```bash
 npm install @labnol/scanner-guard
@@ -13,6 +13,8 @@ It needs Node 18 or later. It's an ES module: `import` works on every version, a
 ## Usage
 
 Add it first, so the hooks and middleware after it never see scanner requests.
+
+Logging performed before the guard still runs. In particular, Fastify's built-in request logging still records blocked requests; registering this plugin first does not suppress those logs.
 
 **Fastify** (4 or 5):
 
@@ -68,7 +70,7 @@ isScannerPath('/api/users/42'); // false
 
 ## What it blocks
 
-By default, paths that no Node app serves:
+The default rules target common scanner probes. They are heuristics: a real application can serve one of these paths. Use `dryRun` to check your traffic and `allow` for legitimate exceptions.
 
 - **Dot files and folders** anywhere in the path: `/.env`, `/2023/.env`, `/.git/config`, `/.github/workflows/main.yml`, `/.aws/credentials`
 - **Server scripts:** `.php`, `.asp`, `.aspx`, `.jsp`, `.cgi`, also with a path after them (`/index.php/admin`)
@@ -76,9 +78,11 @@ By default, paths that no Node app serves:
 - **Other software's admin and debug pages:** `/wp-…`, `/wordpress`, `/cgi-bin`, `/phpinfo`, `/phpmyadmin`, `/actuator`, `/_profiler/`, `/_ignition/`
 - **Key and build files by name:** `id_rsa` and its kin, `kubeconfig`, `Dockerfile`, `Jenkinsfile`, `node_modules`
 
-`/.well-known/` is never blocked: it's where other services look for `security.txt`, app links and OAuth metadata.
+`/.well-known/` is exempt from the rules, including custom `block` entries: it's where other services look for `security.txt`, app links and OAuth metadata. Malformed encoding and traversal checks still apply.
 
-Every HTTP method is blocked, so a `POST /wp-login.php` gets the same 404 as a `GET`. Matching ignores case (`/WP-LOGIN.PHP`, `/.ENV`), the query string and the fragment. The path is decoded once, so `/%2eenv` counts as `/.env`; a path with malformed encoding is blocked, since real clients never send one. Extra slashes don't hide a dot file (`///.env`), and a path with a `..` segment is always blocked, even under `/.well-known/` or an `allow` entry: browsers and other real clients resolve `..` before they send a request.
+Every HTTP method is blocked, so a `POST /wp-login.php` gets the same 404 as a `GET`. Built-in rules ignore case (`/WP-LOGIN.PHP`, `/.ENV`); custom strings are case-sensitive and regular expressions use their own flags. Matching ignores the query string and fragment. The path is decoded once, so `/%2eenv` counts as `/.env`. A path with malformed encoding or a `..` segment is blocked, even under `/.well-known/` or an `allow` entry. Extra slashes don't hide a dot file (`///.env`).
+
+In Fastify, a path with malformed encoding never reaches the guard: Fastify's router answers it with its own 400 (`FST_ERR_BAD_URL`) before any plugin runs, so `onBlock` isn't called for it.
 
 ## Options
 
@@ -96,18 +100,26 @@ scannerGuard({
 ```
 
 - **`strict`** also blocks data, config, source map, lockfile and archive types (`.json`, `.xml`, `.yml`, `.log`, `.conf`, `.toml`, `.py`, `.map`, `.lock`, `.zip`, `.tar`, `.gz` …) and paths named `credentials` or `vendor`. Many apps serve `sitemap.xml` or `manifest.json`, so this is off by default. Turn it on if your app serves none of them, or allow the ones it does.
-- **`allow`** lists paths that are never blocked: an exact path (`'/sitemap.xml'`), a path ending in `/` for everything under it (`'/.config/'`), or a `RegExp`. It wins over everything else.
+- **`allow`** lists exceptions: an exact path (`'/sitemap.xml'`), a path ending in `/` for everything under it (`'/.config/'`), or a `RegExp`. It wins over built-in and custom rules. Malformed encoding and traversal checks take precedence over `allow`.
 - **`block`** adds your own paths, in the same three forms: the noise in your logs that the rules leave alone because a real app could use it, such as `/graphql` or `/debug/`.
-- **`onBlock(request, path)`** is called for each blocked request, with its decoded path: count it, sample a log line, or note the IP for your firewall. `request` is Fastify's request in the Fastify plugin (`request.ip`), and Node's `IncomingMessage` in the middleware (`req.socket.remoteAddress`, or `req.ip` in Express). An error it throws is ignored, so a failing metric never turns a 404 into a 500.
+- **`onBlock(request, path)`** is called for each matched request, with its decoded path, or the original URL if decoding fails: count it, sample a log line, or note the IP for your firewall. `request` is Fastify's request in the Fastify plugin (`request.ip`), and Node's `IncomingMessage` in the middleware (`req.socket.remoteAddress`, or `req.ip` in Express). It may return a promise. Synchronous throws and promise rejections are ignored, and the response never waits for reporting to finish.
 - **`dryRun: true`** blocks nothing: it calls `onBlock` and lets every request through. Run it for a day with `strict: true` to see what strict mode would block before you turn it on.
 
 `isScannerPath(url, options)` takes `strict`, `allow` and `block`.
+
+Regular expressions are tested from the beginning on every request, including expressions with `g` or `y`. Their `lastIndex` is left unchanged.
+
+TypeScript infers the common Fastify request fields in `onBlock`, including `ip`, `id`, `method`, `url`, `headers` and `raw`, without requiring Fastify as a type dependency. For Express-specific fields, use `scannerGuard<express.Request>({ onBlock: (req) => { console.log(req.ip); } })` after importing Express's types.
 
 Against 454 different paths that two scanners sent one production site over two days, the default rules block 304 and strict mode blocks 421. The rest are ordinary words a real app could use, such as `/info`, `/debug` and `/graphql`, so they're left to your normal 404.
 
 ## Speed
 
-About 0.2 µs per request on Node 24, in either mode, measured over the 454 scanner paths above mixed with ordinary app paths. The rules are plain regular expressions without nested repetition, so a crafted 100,000-character URL is matched in well under a millisecond.
+About 0.2 µs per request on Node 24 (Apple silicon), in either mode, and under half a millisecond for a crafted 150,000-character path.
+
+Run `npm run bench` from a checkout to measure the matcher on your machine. It reports the Node version and CPU, warms up with 100,000 calls, then measures seven rounds of one million calls in each mode. Requests are a 50/50 mix of the scanner fixture and legitimate application paths. Results include minimum, median and maximum microseconds per request, fixture match counts, and a separate 150,002-character crafted-path measurement.
+
+These timings measure `isScannerPath` with the built-in rules. They exclude HTTP handling, custom patterns and `onBlock` callbacks; custom regular expressions can have different performance characteristics.
 
 ## What it isn't
 

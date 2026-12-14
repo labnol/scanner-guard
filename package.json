@@ -1,7 +1,7 @@
 {
   "name": "@labnol/scanner-guard",
   "version": "1.0.0",
-  "description": "Answer vulnerability scanners' requests for .env, .git, wp-login.php and the like with an empty 404, before your rate limiter, sessions or logging run. For Fastify, Express and plain Node.",
+  "description": "Answer vulnerability scanners' requests for .env, .git, wp-login.php and the like with an empty 404, before later middleware and hooks run. For Fastify, Express and plain Node.",
   "keywords": [
     "security",
     "scanner",
@@ -48,15 +48,21 @@
   "scripts": {
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "node --test 'tests/*.test.js'",
-    "check": "npm run lint && prettier --check . && npm test",
+    "test": "node scripts/test.js",
+    "test:types": "tsc --project tests/types/tsconfig.json",
+    "test:package": "node scripts/test-package.js",
+    "bench": "node scripts/bench.js",
+    "check": "npm run lint && prettier --check . && npm test && npm run test:types && npm run test:package",
     "prepublishOnly": "npm run check",
     "postversion": "git push --follow-tags && gh release create v$npm_package_version --generate-notes"
   },
   "devDependencies": {
     "@labnol/js-config": "^3.0.3",
+    "@types/express": "^5.0.6",
+    "@types/node": "^18.19.130",
     "express": "^5.3.0",
-    "fastify": "^5.12.9"
+    "fastify": "^5.12.9",
+    "typescript": "~5.9.3"
   },
   "prettier": "@labnol/js-config/prettier"
 }
