@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- No change to the package's code. The type tests now run on TypeScript 7, and releases are published from GitHub Actions through npm trusted publishing, with provenance.
+
 ## 1.1.0
 
 - **Fix:** an `async` `onBlock` that rejected became an unhandled rejection, which stops a Node process by default. `onBlock` may now return a promise: a rejection is ignored, and the response never waits for it.
