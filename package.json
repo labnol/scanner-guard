@@ -1,6 +1,6 @@
 {
   "name": "@labnol/scanner-guard",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Answer vulnerability scanners' requests for .env, .git, wp-login.php and the like with an empty 404, before later middleware and hooks run. For Fastify, Express and plain Node.",
   "keywords": [
     "security",
