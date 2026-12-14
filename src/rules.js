@@ -13,13 +13,13 @@ const SECRET_FILES = /\.(env|ini|bak|old|backup|sql|pem|key|cnf|tfvars|tfstate)$
 const OTHER_SOFTWARE = /^\/(wp-|(?:wordpress|cgi-bin|phpinfo|phpmyadmin|actuator|_profiler|_ignition)(?:\/|$))/i;
 
 // Files that hold keys or build secrets, wherever they sit
-const SECRET_NAMES = /(^|\/)(id_(rsa|dsa|ecdsa|ed25519)|kubeconfig|Dockerfile|Jenkinsfile|node_modules)(\/|$)/i;
+const KEY_AND_BUILD_FILES = /(^|\/)(id_(rsa|dsa|ecdsa|ed25519)|kubeconfig|Dockerfile|Jenkinsfile|node_modules)(\/|$)/i;
 
 // Strict only: data, config, source map, lockfile and archive types, and names a real route could use
 const DATA_AND_CONFIG_FILES =
   /\.(json|xml|ya?ml|log|conf|config|properties|toml|py|map|lock|enc|sh|zip|tar|gz|mod|sum)$/i;
-const STRICT_NAMES = /(^|\/)(credentials|vendor)(\/|$)/i;
+const CREDENTIALS_AND_VENDOR = /(^|\/)(credentials|vendor)(\/|$)/i;
 
-export const DEFAULT_RULES = [DOT_SEGMENT, SCRIPT_FILES, SECRET_FILES, OTHER_SOFTWARE, SECRET_NAMES];
+export const DEFAULT_RULES = [DOT_SEGMENT, SCRIPT_FILES, SECRET_FILES, OTHER_SOFTWARE, KEY_AND_BUILD_FILES];
 
-export const STRICT_RULES = [...DEFAULT_RULES, DATA_AND_CONFIG_FILES, STRICT_NAMES];
+export const STRICT_RULES = [...DEFAULT_RULES, DATA_AND_CONFIG_FILES, CREDENTIALS_AND_VENDOR];

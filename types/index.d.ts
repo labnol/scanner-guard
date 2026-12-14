@@ -50,6 +50,3 @@ export function fastifyScannerGuard(
 export function scannerGuard<Request extends IncomingMessage = IncomingMessage>(
   options?: ScannerGuardOptions<Request>
 ): (req: Request, res: ServerResponse, next: () => void) => void;
-
-export const DEFAULT_RULES: RegExp[];
-export const STRICT_RULES: RegExp[];

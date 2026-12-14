@@ -38,8 +38,7 @@ try {
     assert.equal(guard.isScannerPath('/.env'), true);
     assert.equal(guard.isScannerPath('/wordpress-guide'), false);
     assert.equal(typeof guard.fastifyScannerGuard, 'function');
-    assert.ok(Array.isArray(guard.DEFAULT_RULES));
-    assert.ok(Array.isArray(guard.STRICT_RULES));
+    assert.deepEqual(Object.keys(guard).sort(), ['fastifyScannerGuard', 'isScannerPath', 'scannerGuard']);
     let ended = false;
     const response = { end() { ended = true; } };
     guard.scannerGuard()({ url: '/.env' }, response, () => assert.fail('must block'));

@@ -95,7 +95,7 @@ scannerGuard({
   strict: true,
   allow: ['/sitemap.xml', '/.config/', /^\/exports\/.+\.json$/],
   block: ['/graphql', '/debug/'],
-  onBlock: (request, path) => blockedCounter.inc(),
+  onBlock: (req, path) => console.log('Blocked', req.method, path),
 });
 ```
 

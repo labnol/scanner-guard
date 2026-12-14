@@ -1,3 +1,4 @@
+import { toPath } from './path.js';
 import { DEFAULT_RULES, STRICT_RULES } from './rules.js';
 
 // Service metadata paths are exempt from rules; malformed encoding and traversal still block.
@@ -7,22 +8,6 @@ const WELL_KNOWN = '/.well-known/';
 // before the allow and /.well-known/ checks, which /.well-known/../.env would otherwise pass. A backslash or ; counts
 // as a boundary too (..\ and ..; trick servers that read them as separators); no real client sends either.
 const DOT_DOT_SEGMENT = /(^|[/\\])\.\.([/\\;]|$)/;
-
-// A Fetch API request.url is absolute: https://example.com/.env
-const ORIGIN = /^[a-z][a-z\d+.-]*:\/\/[^/?#]*/i;
-
-/**
- * The path alone, without origin, query or fragment, decoded once so /%2eenv reads as /.env. null when it can't be
- * decoded: real clients never send malformed encoding, and matching it undecoded would miss an encoded ..
- */
-export const toPath = (url) => {
-  const path = url.replace(ORIGIN, '').split(/[?#]/)[0] || '/';
-  try {
-    return decodeURIComponent(path);
-  } catch {
-    return null;
-  }
-};
 
 // An entry is a RegExp, a path ending in / for everything under it, or an exact path
 const matchesAny = (path, entries) =>
@@ -37,7 +22,7 @@ const matchesAny = (path, entries) =>
 
 /**
  * @param {string} url  A request URL, absolute or a path, such as request.url
- * @param {{ strict?: boolean, allow?: Array<string | RegExp>, block?: Array<string | RegExp> }} [options]
+ * @param {import('../types/index.js').ScannerPathOptions} [options]
  * @returns {boolean} true when the path matches a scanner rule
  */
 export const isScannerPath = (url, { strict = false, allow = [], block = [] } = {}) => {

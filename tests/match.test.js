@@ -34,6 +34,13 @@ const SCANNER = [
   '/Dockerfile',
 ];
 
+// The least of the logged scanner paths each mode must block: default lets .json and .yml through, which many apps serve
+const MIN_BLOCKED_DEFAULT = 0.65;
+const MIN_BLOCKED_STRICT = 0.9;
+
+// A crafted 100,000-character URL must match well within one request's budget: no regex backtracking
+const LONG_URL_BUDGET_MS = 50;
+
 // Paths a typical app serves, which neither mode may block
 const APP = readFileSync(new URL('fixtures/app-paths.txt', import.meta.url), 'utf8')
   .trim()
@@ -78,9 +85,8 @@ describe('isScannerPath', () => {
 
   it('catches most of what real scanners sent', () => {
     const blocked = (options) => LOGGED.filter((url) => isScannerPath(url, options)).length / LOGGED.length;
-    // Default mode lets .json and .yml through, which many apps serve
-    assert.ok(blocked() > 0.65, `default mode blocked ${blocked()}`);
-    assert.ok(blocked({ strict: true }) > 0.9, `strict mode blocked ${blocked({ strict: true })}`);
+    assert.ok(blocked() > MIN_BLOCKED_DEFAULT, `default mode blocked ${blocked()}`);
+    assert.ok(blocked({ strict: true }) > MIN_BLOCKED_STRICT, `strict mode blocked ${blocked({ strict: true })}`);
   });
 
   it('reads encoded paths, and blocks ones that cannot be decoded', () => {
@@ -109,7 +115,7 @@ describe('isScannerPath', () => {
     const url = `/${'a/'.repeat(50_000)}${'.'.repeat(50_000)}x`;
     const start = performance.now();
     isScannerPath(url, { strict: true });
-    assert.ok(performance.now() - start < 50);
+    assert.ok(performance.now() - start < LONG_URL_BUDGET_MS);
   });
 
   it('blocks .. segments before the allow and /.well-known/ checks', () => {
