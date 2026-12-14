@@ -1,0 +1,37 @@
+import { DEFAULT_RULES, STRICT_RULES } from './rules.js';
+
+// Where other services look for a site's files (security.txt, app links, OAuth metadata), so it's never blocked
+const WELL_KNOWN = '/.well-known/';
+
+// A Fetch API request.url is absolute: https://example.com/.env
+const ORIGIN = /^[a-z][a-z\d+.-]*:\/\/[^/?#]*/i;
+
+/** The path alone, without origin, query or fragment, decoded once so /%2eenv reads as /.env */
+export const toPath = (url) => {
+  const path = url.replace(ORIGIN, '').split(/[?#]/)[0] || '/';
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path; // Malformed encoding: match it as sent
+  }
+};
+
+// An entry is a RegExp, a path ending in / for everything under it, or an exact path
+const matchesAny = (path, entries) =>
+  entries.some((entry) => {
+    if (entry instanceof RegExp) return entry.test(path);
+    return entry.endsWith('/') ? path.startsWith(entry) : path === entry;
+  });
+
+/**
+ * @param {string} url  A request URL, absolute or a path, such as request.url
+ * @param {{ strict?: boolean, allow?: Array<string | RegExp>, block?: Array<string | RegExp> }} [options]
+ * @returns {boolean} true when only a vulnerability scanner would ask for this path
+ */
+export const isScannerPath = (url, { strict = false, allow = [], block = [] } = {}) => {
+  const path = toPath(url);
+  if (path.startsWith(WELL_KNOWN) || matchesAny(path, allow)) return false;
+  if (matchesAny(path, block)) return true;
+  const rules = strict ? STRICT_RULES : DEFAULT_RULES;
+  return rules.some((rule) => rule.test(path));
+};

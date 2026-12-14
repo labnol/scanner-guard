@@ -1,0 +1,62 @@
+{
+  "name": "@labnol/scanner-guard",
+  "version": "1.0.0",
+  "description": "Answer vulnerability scanners' requests for .env, .git, wp-login.php and the like with an empty 404, before your rate limiter, sessions or logging run. For Fastify, Express and plain Node.",
+  "keywords": [
+    "security",
+    "scanner",
+    "bot",
+    "fastify",
+    "express",
+    "middleware",
+    "dotenv",
+    "404"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "Digital Inspiration",
+    "url": "https://digitalinspiration.com/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/labnol/scanner-guard.git"
+  },
+  "homepage": "https://github.com/labnol/scanner-guard#readme",
+  "bugs": {
+    "url": "https://github.com/labnol/scanner-guard/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "types",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "node --test 'tests/*.test.js'",
+    "check": "npm run lint && prettier --check . && npm test",
+    "prepublishOnly": "npm run check",
+    "postversion": "git push --follow-tags && gh release create v$npm_package_version --generate-notes"
+  },
+  "devDependencies": {
+    "@labnol/js-config": "^3.0.3",
+    "express": "^5.3.0",
+    "fastify": "^5.12.9"
+  },
+  "prettier": "@labnol/js-config/prettier"
+}
